@@ -1,0 +1,1987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dom.Blendz — App Demo v1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   DOM.BLENDZ — MOBILE APP DEMO
+   Bone-led, minimal. Black used only as ink and small controls.
+   ============================================================ */
+
+:root{
+  --bone:        #F4F1EA;   /* warm ivory app ground */
+  --bone-lift:   #FAF8F3;   /* raised surface */
+  --bone-sink:   #E8E3DA;   /* recessed / inactive */
+  --ink:         #151515;   /* soft studio black */
+  --ink-70:      rgba(21,21,21,.70);
+  --ink-52:      rgba(21,21,21,.52);
+  --ink-38:      rgba(21,21,21,.38);
+  --rule:        rgba(21,21,21,.14);
+  --rule-soft:   rgba(21,21,21,.075);
+  --gold:        #BE8738;
+  --stone:       #A8A29A;
+  --red:         #C14A3A;
+
+  --display: "Cormorant Garamond", ui-serif, Georgia, "Times New Roman", serif;
+  --body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+
+  --pad: 22px;
+  --r: 14px;
+}
+
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body{ height:100%; }
+body{
+  margin:0;
+  font-family:var(--body);
+  background:
+    radial-gradient(120% 90% at 50% 0%, #F3EFE7 0%, #E7E1D7 55%, #DBD3C8 100%);
+  color:var(--ink);
+  display:flex; align-items:center; justify-content:center;
+  padding:28px 16px;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- device frame ---------- */
+.stage{ display:flex; flex-direction:column; align-items:center; gap:16px; }
+.phone{
+  position:relative;
+  width:430px; height:920px;
+  background:var(--bone);
+  border-radius:38px;
+  border:1px solid rgba(21,21,21,.16);
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 32px 70px -28px rgba(21,21,21,.45);
+  overflow:hidden;
+  display:flex; flex-direction:column;
+}
+.frame-note{ font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-38); }
+
+/* status bar */
+.statusbar{
+  height:0; flex:none;
+  display:none; align-items:center; justify-content:space-between;
+  padding:0 26px;
+  font-size:13px; font-weight:600; letter-spacing:.01em;
+}
+.statusbar .glyphs{ display:flex; gap:5px; align-items:center; }
+.statusbar .glyphs i{ display:block; width:15px; height:10px; border:1.2px solid var(--ink); border-radius:2px; opacity:.85; }
+.statusbar .glyphs i.b{ width:22px; position:relative; }
+.statusbar .glyphs i.b::after{ content:""; position:absolute; inset:2px 6px 2px 2px; background:var(--ink); border-radius:1px; }
+
+/* viewport */
+.viewport{ flex:1; overflow-y:auto; overflow-x:hidden; scroll-behavior:smooth; }
+.viewport::-webkit-scrollbar{ width:0; }
+
+.screen{ display:none; padding:0 var(--pad) 126px; animation:rise .34s cubic-bezier(.2,.7,.3,1); }
+.screen.active{ display:block; }
+@keyframes rise{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
+
+/* ---------- type ---------- */
+h1,h2,h3,h4{ margin:0; font-weight:500; }
+.h-display{ font-family:var(--display); font-size:38px; line-height:.96; letter-spacing:-.025em; font-weight:600; }
+.h-sec{ font-family:var(--display); font-size:25px; line-height:1.05; letter-spacing:-.018em; font-weight:600; }
+.label{ font-size:10.5px; font-weight:600; letter-spacing:.17em; text-transform:uppercase; color:var(--ink-52); }
+.label.gold{ color:var(--gold); }
+.body{ font-size:14.5px; line-height:1.5; color:var(--ink-70); }
+.small{ font-size:12.5px; line-height:1.45; color:var(--ink-52); }
+.mono-num{ font-variant-numeric:tabular-nums; }
+
+/* ---------- header ---------- */
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:28px 4px 24px;
+}
+.monogram{ font-family:var(--display); font-size:22px; line-height:1; letter-spacing:-.04em; font-weight:600; }
+.topbar .acts{ display:flex; gap:6px; }
+.icon-btn{
+  width:38px; height:38px; border-radius:50%;
+  border:1px solid var(--rule); background:transparent;
+  display:grid; place-items:center; cursor:pointer; color:var(--ink);
+  position:relative; transition:background .18s, border-color .18s;
+}
+.icon-btn:active{ background:var(--bone-sink); }
+.icon-btn .dot{
+  position:absolute; top:6px; right:7px; width:6px; height:6px;
+  border-radius:50%; background:var(--gold); border:1.5px solid var(--bone);
+}
+.cart-count{
+  position:absolute; top:-3px; right:-3px; min-width:17px; height:17px; padding:0 4px;
+  border-radius:9px; background:var(--ink); color:var(--bone);
+  font-size:10px; font-weight:600; display:none; place-items:center;
+}
+.cart-count.on{ display:grid; }
+
+/* ---------- structural pieces ---------- */
+.rule{ height:1px; background:var(--rule); border:0; margin:22px 0; }
+.rule.soft{ background:var(--rule-soft); margin:16px 0; }
+
+.panel{
+  background:var(--bone-lift);
+  border:1px solid var(--rule);
+  border-radius:16px;
+  padding:18px;
+}
+.panel.plain{ background:transparent; }
+
+.row{
+  display:flex; align-items:center; gap:14px;
+  padding:15px 0; border-bottom:1px solid var(--rule-soft);
+  cursor:pointer; background:none; border-left:0; border-right:0; border-top:0;
+  width:100%; text-align:left; font:inherit; color:inherit;
+}
+.row:last-child{ border-bottom:0; }
+.grow{ flex:1; min-width:0; }
+.row .ttl{ font-size:15px; font-weight:500; letter-spacing:-.005em; }
+.row .sub{ font-size:12.5px; color:var(--ink-52); margin-top:3px; }
+.row .price{ font-size:14.5px; font-variant-numeric:tabular-nums; }
+.chev{ color:var(--ink-38); flex:none; }
+
+/* buttons */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  height:50px; padding:0 24px; border-radius:11px;
+  font-family:var(--body); font-size:15px; font-weight:600; letter-spacing:.005em;
+  border:1px solid var(--ink); background:var(--ink); color:var(--bone);
+  cursor:pointer; transition:transform .12s, opacity .18s;
+}
+.btn:active{ transform:scale(.985); }
+.btn.block{ width:100%; }
+.btn.ghost{ background:transparent; color:var(--ink); border-color:var(--rule); }
+.btn.ghost:active{ background:var(--bone-sink); }
+.btn.quiet{ background:transparent; border-color:transparent; color:var(--ink-70); height:auto; padding:6px 0; font-weight:500; font-size:13.5px; }
+.btn.sm{ height:38px; font-size:13px; padding:0 16px; }
+.btn[disabled]{ opacity:.32; pointer-events:none; }
+
+.link{ background:none; border:0; padding:0; font:inherit; font-size:13.5px; font-weight:500;
+  color:var(--ink); cursor:pointer; border-bottom:1px solid var(--gold); padding-bottom:2px; }
+
+/* chips / pills */
+.chips{ display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; margin:0 calc(var(--pad)*-1); padding-left:var(--pad); padding-right:var(--pad); }
+.chips::-webkit-scrollbar{ display:none; }
+.chip{
+  flex:none; height:36px; padding:0 15px; border-radius:10px;
+  border:1px solid var(--rule); background:transparent; color:var(--ink-70);
+  font-size:13px; font-weight:500; cursor:pointer; transition:.18s;
+}
+.chip.on{ background:var(--ink); border-color:var(--ink); color:var(--bone); }
+
+.tag{
+  display:inline-flex; align-items:center; height:21px; padding:0 9px; border-radius:999px;
+  font-size:10px; font-weight:600; letter-spacing:.09em; text-transform:uppercase;
+}
+.tag.gold{ color:#7D5723; background:rgba(190,135,56,.16); }
+.tag.stone{ color:var(--ink-52); background:rgba(21,21,21,.055); }
+
+/* ---------- home ---------- */
+.next-appt{ padding:20px 0 4px; }
+.next-appt .when{ font-family:var(--display); font-size:26px; line-height:1.1; margin:8px 0 6px; }
+.appt-acts{ display:flex; gap:10px; margin-top:16px; }
+
+.meter{ height:2px; background:var(--bone-sink); border-radius:2px; overflow:hidden; margin:12px 0 9px; }
+.meter span{ display:block; height:100%; background:var(--gold); border-radius:2px; transition:width .5s cubic-bezier(.2,.7,.3,1); }
+
+.quick{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.quick button{
+  text-align:left; padding:16px; border-radius:var(--r);
+  border:1px solid var(--rule); background:var(--bone-lift); cursor:pointer;
+  font:inherit; color:inherit;
+}
+.quick .qt{ font-size:14px; font-weight:500; margin-top:10px; }
+.quick .qs{ font-size:11.5px; color:var(--ink-52); margin-top:2px; }
+
+/* work tiles (photo placeholders) */
+.reel{ display:flex; gap:10px; overflow-x:auto; margin:0 calc(var(--pad)*-1); padding:2px var(--pad) 4px; }
+.reel::-webkit-scrollbar{ display:none; }
+.tile{
+  flex:none; width:118px; height:150px; border-radius:10px;
+  border:1px solid var(--rule);
+  background:
+    linear-gradient(160deg, #FAF8F3 0%, #EEE9E0 48%, #E3DDD3 100%);
+  position:relative; overflow:hidden; cursor:pointer;
+}
+.tile::after{
+  content:""; position:absolute; inset:auto 0 0 0; height:52%;
+  background:linear-gradient(to top, rgba(168,162,154,.30), transparent);
+}
+.tile b{
+  position:absolute; left:9px; bottom:8px; z-index:2;
+  font-size:10.5px; font-weight:600; letter-spacing:.06em; color:var(--ink-70);
+}
+.tile.wide{ width:100%; height:170px; }
+
+/* ---------- editorial home ---------- */
+#s-home{ padding-left:15px; padding-right:15px; }
+#s-home .home-intro{ padding:26px 10px 6px; }
+.home-intro .h-display{ font-size:43px; line-height:.9; }
+.home-intro .label{ margin:13px 0 0; }
+.home-utilities{ display:flex; gap:12px; margin:22px 0 16px; }
+.utility-btn{
+  min-width:0; height:42px; display:flex; align-items:center; gap:10px;
+  padding:0 15px; border:1px solid var(--rule); border-radius:11px;
+  background:rgba(250,248,243,.45); color:var(--ink); font:inherit;
+  font-size:13px; font-weight:500; cursor:pointer;
+}
+.utility-btn:active{ background:var(--bone-sink); }
+.utility-btn .notice{ width:6px; height:6px; border-radius:50%; background:var(--gold); margin-left:2px; }
+
+.points-card{
+  min-height:142px; margin-top:2px; padding:21px 19px; border-radius:15px;
+  background:#111110;
+  color:var(--bone-lift); overflow:hidden; position:relative;
+}
+.points-card::before,
+.points-card::after{
+  content:""; position:absolute; right:-20px; border:1px solid rgba(190,135,56,.12);
+  width:190px; height:105px; transform:rotate(30deg); border-radius:52%;
+}
+.points-card::before{ top:-26px; }
+.points-card::after{ bottom:-55px; right:20px; }
+.points-card .label{ color:rgba(250,248,243,.66); }
+.points-card p{ margin-top:0; margin-bottom:0; }
+.points-card .points-number{
+  font-family:var(--display); font-size:47px; line-height:.9; font-weight:600;
+  letter-spacing:-.02em; margin-top:8px; font-variant-numeric:tabular-nums;
+}
+.points-card .meter{ width:48%; background:rgba(255,255,255,.22); margin:13px 0 9px; }
+.points-card .points-copy{ color:rgba(250,248,243,.9); font-size:12.5px; margin:0; }
+.points-card .points-go{
+  position:absolute; right:18px; bottom:18px; width:43px; height:43px; border-radius:50%;
+  border:1px solid rgba(190,135,56,.75); background:rgba(0,0,0,.06); color:var(--bone-lift);
+  display:grid; place-items:center; cursor:pointer; font-size:23px;
+}
+
+.appointment-card{
+  display:grid; grid-template-columns:1.08fr .92fr; min-height:218px; margin-top:13px;
+  background:var(--bone-lift); border:1px solid var(--rule); border-radius:15px;
+  overflow:hidden;
+}
+.appointment-copy.next-appt{ padding:23px 17px 18px; min-width:0; }
+.appointment-copy .when{ font-size:25px; line-height:1.02; margin:10px 0 8px; }
+.appointment-copy .appt-acts{ display:block; margin-top:15px; }
+.appointment-copy .appt-acts .btn{ width:100%; }
+.appointment-copy .calendar-link{
+  display:flex; align-items:center; gap:10px; width:100%; margin-top:8px; padding:0 12px;
+  height:38px; border:1px solid var(--rule); border-radius:10px; background:transparent;
+  color:var(--ink-70); font:inherit; font-size:12px; cursor:pointer;
+}
+.appointment-photo,
+.editorial-photo{
+  position:relative; overflow:hidden; background:
+    radial-gradient(circle at 72% 28%, rgba(210,183,146,.42), transparent 22%),
+    linear-gradient(145deg, #39342E 0%, #171716 52%, #8A725A 110%);
+}
+.appointment-photo::before,
+.editorial-photo::before{
+  content:""; position:absolute; width:90%; height:70%; left:15%; top:22%;
+  border-radius:55% 42% 48% 35%; background:
+    repeating-radial-gradient(ellipse at 50% 42%, #171513 0 5px, #332A24 7px 10px, #151310 12px 15px);
+  opacity:.75; transform:rotate(-9deg);
+}
+.appointment-photo::after,
+.editorial-photo::after{
+  content:"PHOTO"; position:absolute; right:10px; bottom:9px; color:rgba(255,255,255,.58);
+  font-size:8px; font-weight:600; letter-spacing:.18em;
+}
+.editorial-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:13px; }
+.editorial-card{ border:1px solid var(--rule); border-radius:15px; overflow:hidden; background:var(--bone-lift); }
+.editorial-photo{ height:151px; }
+.editorial-card:nth-child(2) .editorial-photo{
+  background:
+    linear-gradient(125deg, transparent 30%, rgba(244,241,234,.78) 31% 48%, transparent 49%),
+    repeating-linear-gradient(105deg, #171614 0 8px, #2D2925 8px 13px, #0E0E0D 13px 16px);
+}
+.editorial-card:nth-child(2) .editorial-photo::before{
+  width:68%; height:2px; top:52%; left:19%; border-radius:2px; transform:rotate(27deg);
+  background:#BDB4A8; box-shadow:0 11px 0 #181715, 0 -11px 0 #181715; opacity:.75;
+}
+.editorial-copy{ padding:13px 13px 14px; }
+.editorial-copy h3{ font-family:var(--display); font-size:19px; font-weight:600; line-height:1; }
+.editorial-copy p{ margin:7px 0 0; font-size:11.5px; color:var(--ink-52); }
+.editorial-copy button{
+  margin-top:11px; padding:0; border:0; background:transparent; color:var(--gold);
+  font:inherit; font-size:11.5px; font-weight:500; cursor:pointer;
+}
+.home-lower{ padding:0 10px; }
+.home-lower .panel{ background:rgba(250,248,243,.55); }
+
+/* ---------- booking ---------- */
+.steps{ display:flex; gap:6px; margin-bottom:24px; }
+.steps i{ flex:1; height:2px; background:var(--bone-sink); border-radius:2px; transition:background .3s; }
+.steps i.on{ background:var(--ink); }
+
+.days{ display:flex; gap:8px; overflow-x:auto; margin:0 calc(var(--pad)*-1); padding:4px var(--pad) 8px; }
+.days::-webkit-scrollbar{ display:none; }
+.day{
+  flex:none; width:52px; padding:11px 0 12px; border-radius:12px;
+  border:1px solid var(--rule); background:transparent; cursor:pointer;
+  text-align:center; font:inherit; color:inherit; transition:.18s;
+}
+.day .dw{ font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-38); }
+.day .dd{ font-size:17px; font-weight:500; margin-top:5px; font-variant-numeric:tabular-nums; }
+.day.on{ background:var(--ink); border-color:var(--ink); color:var(--bone); }
+.day.on .dw{ color:rgba(244,241,234,.6); }
+
+.slots{ display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+.slot{
+  height:44px; border-radius:10px; border:1px solid var(--rule);
+  background:transparent; font:inherit; font-size:13.5px; font-weight:500;
+  cursor:pointer; color:var(--ink); transition:.16s; font-variant-numeric:tabular-nums;
+}
+.slot.on{ background:var(--ink); border-color:var(--ink); color:var(--bone); }
+.slot[disabled]{ color:var(--ink-38); background:var(--bone-sink); border-color:transparent; text-decoration:line-through; cursor:default; }
+
+.pay-opt{
+  display:flex; align-items:center; gap:13px; width:100%; text-align:left;
+  padding:16px; border-radius:var(--r); border:1px solid var(--rule);
+  background:transparent; cursor:pointer; font:inherit; color:inherit; margin-bottom:10px;
+  transition:.18s;
+}
+.pay-opt.on{ border-color:var(--ink); background:var(--bone-lift); }
+.radio{ width:19px; height:19px; border-radius:50%; border:1.4px solid var(--ink-38); flex:none; display:grid; place-items:center; }
+.pay-opt.on .radio{ border-color:var(--ink); }
+.pay-opt.on .radio::after{ content:""; width:9px; height:9px; border-radius:50%; background:var(--ink); }
+
+.summary dt{ font-size:12.5px; color:var(--ink-52); }
+.summary dd{ margin:0; font-size:14.5px; font-weight:500; }
+.summary .line{ display:flex; justify-content:space-between; align-items:baseline; padding:11px 0; border-bottom:1px solid var(--rule-soft); }
+.summary .line:last-of-type{ border-bottom:0; }
+
+.done{ text-align:center; padding:70px 0 0; }
+.seal{
+  width:64px; height:64px; margin:0 auto 26px; border-radius:50%;
+  border:1px solid var(--gold); display:grid; place-items:center; color:var(--gold);
+  animation:pop .5s cubic-bezier(.2,.9,.3,1);
+}
+@keyframes pop{ from{ transform:scale(.7); opacity:0; } to{ transform:none; opacity:1; } }
+
+/* ---------- shop ---------- */
+.prod{ display:flex; gap:14px; padding:16px 0; border-bottom:1px solid var(--rule-soft); }
+.prod .thumb{
+  width:72px; height:88px; flex:none; border-radius:9px; border:1px solid var(--rule);
+  background:linear-gradient(155deg,#FAF8F3,#EAE5DC);
+  display:grid; place-items:center; color:var(--stone);
+}
+.prod .pn{ font-size:15px; font-weight:500; }
+.prod .pd{ font-size:12px; color:var(--ink-52); margin-top:3px; line-height:1.4; }
+.buy{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:11px; }
+.seg{ display:inline-flex; border:1px solid var(--rule); border-radius:999px; overflow:hidden; }
+.seg button{
+  border:0; background:transparent; font:inherit; font-size:11.5px; font-weight:500;
+  padding:6px 11px; cursor:pointer; color:var(--ink-52);
+}
+.seg button.on{ background:var(--ink); color:var(--bone); }
+.price-now{ font-size:15px; font-weight:500; font-variant-numeric:tabular-nums; }
+.price-was{ font-size:12px; color:var(--ink-38); text-decoration:line-through; margin-left:6px; }
+
+/* ---------- rewards ---------- */
+.balance{ padding:14px 0 6px; }
+.balance .num{ font-family:var(--display); font-size:56px; line-height:1; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.reward-row{ display:flex; align-items:center; gap:14px; padding:16px 0; border-bottom:1px solid var(--rule-soft); }
+.reward-row .cost{ font-size:12.5px; color:var(--ink-52); margin-top:3px; font-variant-numeric:tabular-nums; }
+
+.code{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  border:1px dashed rgba(190,135,56,.55); border-radius:var(--r);
+  padding:15px 17px; background:rgba(190,135,56,.05);
+}
+.code b{ font-family:var(--display); font-size:19px; letter-spacing:.06em; }
+
+/* ---------- profile ---------- */
+.avatar{
+  width:52px; height:52px; border-radius:50%; border:1px solid var(--rule);
+  background:var(--bone-lift); display:grid; place-items:center;
+  font-family:var(--display); font-size:19px; color:var(--ink-70);
+}
+.grid-hist{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.grid-hist .tile{ width:100%; height:118px; }
+
+.toggle{ width:42px; height:25px; border-radius:999px; background:var(--bone-sink); border:1px solid var(--rule); position:relative; cursor:pointer; flex:none; transition:.2s; }
+.toggle::after{ content:""; position:absolute; top:2px; left:2px; width:19px; height:19px; border-radius:50%; background:var(--bone-lift); box-shadow:0 1px 3px rgba(21,21,21,.25); transition:.2s; }
+.toggle.on{ background:var(--ink); border-color:var(--ink); }
+.toggle.on::after{ left:19px; }
+
+/* ---------- tab bar ---------- */
+.tabbar{
+  position:absolute; left:0; right:0; bottom:0; z-index:40;
+  height:96px; padding:12px 8px 25px;
+  display:flex; align-items:flex-start;
+  background:linear-gradient(to top, var(--bone) 62%, rgba(244,241,234,.88) 100%);
+  backdrop-filter:blur(12px);
+  border-top:1px solid var(--rule);
+}
+.tab{
+  flex:1; background:none; border:0; cursor:pointer; padding:6px 0 0;
+  display:flex; flex-direction:column; align-items:center; gap:5px;
+  color:var(--ink-38); font:inherit; transition:color .18s;
+}
+.tab span{ font-size:10px; font-weight:500; letter-spacing:.03em; }
+.tab.on{ color:var(--ink); }
+.tab.on span{ font-weight:600; }
+.tab.on[data-tab="home"] svg{ fill:currentColor; }
+
+/* ---------- sheet ---------- */
+.scrim{
+  position:absolute; inset:0; z-index:50; background:rgba(21,21,21,.28);
+  opacity:0; pointer-events:none; transition:opacity .28s;
+}
+.scrim.on{ opacity:1; pointer-events:auto; }
+.sheet{
+  position:absolute; left:0; right:0; bottom:0; z-index:60;
+  background:var(--bone); border-radius:26px 26px 0 0;
+  border-top:1px solid var(--rule);
+  transform:translateY(102%); transition:transform .34s cubic-bezier(.25,.8,.3,1);
+  max-height:86%; display:flex; flex-direction:column;
+  box-shadow:0 -18px 44px -22px rgba(21,21,21,.4);
+}
+.sheet.on{ transform:none; }
+.sheet .grip{ width:36px; height:4px; border-radius:4px; background:var(--stone); opacity:.5; margin:10px auto 4px; flex:none; }
+.sheet .sheet-body{ overflow-y:auto; padding:12px var(--pad) 30px; }
+.sheet .sheet-body::-webkit-scrollbar{ display:none; }
+
+/* ---------- toast ---------- */
+.toast{
+  position:absolute; left:20px; right:20px; bottom:100px; z-index:80;
+  background:var(--bone-lift); border:1px solid var(--rule); border-radius:12px;
+  padding:13px 16px; font-size:13.5px; font-weight:500;
+  box-shadow:0 14px 30px -16px rgba(21,21,21,.45);
+  opacity:0; transform:translateY(10px); pointer-events:none; transition:.28s;
+  display:flex; align-items:center; gap:10px;
+}
+.toast.on{ opacity:1; transform:none; }
+.toast i{ width:5px; height:5px; border-radius:50%; background:var(--gold); flex:none; }
+
+/* ---------- booking sheet chrome ---------- */
+/* Fixed to the bottom two thirds: the height never changes between steps, so
+   the sheet doesn't jump as content grows. Only .sheet-body scrolls. */
+.sheet.fixed{ height:66.667%; max-height:66.667%; }
+.sheet.fixed .sheet-body{ flex:1 1 auto; min-height:0; }
+.sheet-head{
+  flex:none; display:flex; align-items:center; gap:10px;
+  padding:4px var(--pad) 14px;
+}
+.sheet-head .icon-btn{ flex:none; width:34px; height:34px; }
+.sheet-title{
+  flex:1; text-align:center;
+  font-family:var(--display); font-size:19px; font-weight:600; letter-spacing:-.02em;
+}
+.sheet .steps{ flex:none; margin:0 var(--pad) 20px; }
+.sheet .done{ padding:30px 0 0; }
+
+/* ---------- floating appointment button (home only) ---------- */
+.fab{
+  /* Swap these two to restyle the button — nothing else references them. */
+  --fab-bg:  #8A6220;   /* deep gold — bone reads 4.9:1 on it, vs 2.2:1 on #D49B45 */
+  --fab-ink: #F7F3EA;   /* bone */
+
+  position:absolute; right:20px; bottom:112px; z-index:45;
+  display:none; align-items:center; gap:9px;
+  height:52px; padding:0 22px; border-radius:999px;
+  border:1px solid var(--fab-bg); background:var(--fab-bg); color:var(--fab-ink);
+  font-family:var(--body); font-size:14.5px; font-weight:600; letter-spacing:.005em;
+  cursor:pointer; white-space:nowrap;
+  /* warm-tinted shadow so it lifts off the bone instead of greying it */
+  box-shadow:0 14px 30px -12px rgba(80,55,15,.55);
+  transition:transform .14s;
+}
+.fab.on{ display:inline-flex; animation:fabIn .4s cubic-bezier(.2,.8,.3,1); }
+.fab:active{ transform:scale(.97); }
+.fab svg{ flex:none; }
+@keyframes fabIn{
+  from{ opacity:0; transform:translateY(14px) scale(.96); }
+  to{ opacity:1; transform:none; }
+}
+/* the toast lives at the same corner — lift it clear while the button is up */
+#phone.fab-on .toast{ bottom:180px; }
+/* home's bottom clearance is set alongside the parallax padding further down */
+
+/* ---------- sticky app bar (Starbucks-style) ----------
+   The bar locks to the top of the viewport and frosts, so content visibly
+   travels underneath it. The greeting below fades out fast and lags behind
+   the scroll, which is what reads as parallax. */
+.appbar{
+  position:sticky; top:0; z-index:30;
+  margin:0 calc(var(--pad)*-1);
+  padding:16px var(--pad) 13px;
+  background:var(--bone);          /* solid — content disappears behind it */
+  border-bottom:1px solid transparent;
+  transition:border-color .3s ease;
+}
+.appbar.stuck{ border-bottom-color:var(--rule); }
+.appbar-row{ display:flex; align-items:center; gap:10px; }
+.appbar-row .spacer{ flex:1; }
+
+/* the other screens get the same locked, frosted treatment */
+.topbar{
+  position:sticky; top:0; z-index:30;
+  margin:0 calc(var(--pad)*-1); padding-left:var(--pad); padding-right:var(--pad);
+  background:var(--bone);          /* solid, same as the home bar */
+  border-bottom:1px solid transparent;
+  transition:border-color .3s ease;
+}
+.topbar.stuck{ border-bottom-color:var(--rule); }
+
+/* greeting: fades away quickly, no movement of its own */
+.home-intro{ will-change:opacity; }
+
+/* The page body is what parallaxes. It travels upward faster than the scroll,
+   so the bottom padding here is 52px short of the 190px of clearance the
+   floating button needs — the drift makes up the difference. */
+.home-parallax{ will-change:transform; }
+#phone.fab-on #s-home{ padding-bottom:138px; }   /* 138 + PARALLAX_MAX(52) = 190 */
+
+/* ---------- settings / account ---------- */
+/* Large title in the body hands off to the small one in the head as you scroll,
+   the way the reference screens do. */
+.set-title-lg{
+  font-family:var(--display); font-size:40px; line-height:1;
+  letter-spacing:-.03em; font-weight:600; margin:0 0 20px;
+  will-change:opacity, transform;
+}
+.set-name{ font-family:var(--display); font-size:24px; font-weight:600; letter-spacing:-.02em; }
+.set-email{ font-size:14px; color:var(--ink-52); margin-top:4px; }
+.set-sec{
+  font-family:var(--display); font-size:20px; font-weight:600;
+  letter-spacing:-.015em; margin:30px 0 2px;
+}
+/* back | centred title | matching spacer, so the title stays optically centred */
+.topbar-nav{ justify-content:flex-start; gap:10px; }
+.topbar-nav .sheet-title{ flex:1; }
+
+.set-actions{ margin-top:28px; display:flex; flex-direction:column; gap:12px; }
+.set-actions .btn{ height:auto; min-height:50px; padding:13px 22px; line-height:1.3; }
+.set-foot{ margin-top:20px; text-align:center; font-size:12px; line-height:1.6; color:var(--ink-38); }
+
+/* ---------- referral QR ---------- */
+.qr-card{
+  background:var(--bone-lift); border:1px solid var(--rule); border-radius:18px;
+  padding:24px 22px; display:flex; flex-direction:column; align-items:center;
+}
+.qr-frame{ background:#FBF8F3; padding:12px; border-radius:12px; line-height:0; }
+.qr-code{
+  font-family:var(--display); font-size:23px; letter-spacing:.09em;
+  font-weight:600; margin-top:18px;
+}
+.qr-hint{ font-size:12.5px; color:var(--ink-52); margin-top:6px; text-align:center; }
+.refer-steps{ counter-reset:rs; margin-top:8px; }
+.refer-step{
+  display:flex; gap:13px; padding:12px 0; border-bottom:1px solid var(--rule-soft);
+}
+.refer-step:last-child{ border-bottom:0; }
+.refer-step b{
+  counter-increment:rs; flex:none;
+  width:22px; height:22px; border-radius:50%; border:1px solid var(--rule);
+  display:grid; place-items:center; font-size:11px; font-weight:600; color:var(--ink-52);
+}
+.refer-step b::before{ content:counter(rs); }
+.refer-step span{ font-size:13.5px; line-height:1.45; color:var(--ink-70); }
+.refer-tally{
+  display:flex; align-items:baseline; justify-content:space-between;
+  padding:15px 17px; border-radius:var(--r);
+  border:1px dashed rgba(190,135,56,.5); background:rgba(190,135,56,.05);
+}
+
+/* ---------- profile ---------- */
+.pf-hero{ display:flex; align-items:center; gap:15px; padding:4px 0 2px; }
+.pf-stats{ display:flex; gap:10px; margin-top:20px; }
+.pf-stat{
+  flex:1; border:1px solid var(--rule); border-radius:var(--r);
+  padding:14px 14px 15px; background:var(--bone-lift);
+}
+.pf-stat .n{
+  font-family:var(--display); font-size:26px; font-weight:600;
+  letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1;
+}
+.pf-stat .k{ font-size:11px; color:var(--ink-52); margin-top:7px; line-height:1.3; }
+
+.cut-card{
+  display:flex; gap:14px; padding:14px 0; border-bottom:1px solid var(--rule-soft);
+  width:100%; text-align:left; background:none; border-left:0; border-right:0; border-top:0;
+  font:inherit; color:inherit; cursor:pointer;
+}
+.cut-card .tile{ width:64px; height:80px; flex:none; }
+.cut-card .grow{ display:flex; flex-direction:column; justify-content:center; }
+
+.rec{ display:flex; gap:12px; overflow-x:auto; margin:0 calc(var(--pad)*-1); padding:4px var(--pad) 6px; }
+.rec::-webkit-scrollbar{ display:none; }
+.rec-card{
+  flex:none; width:152px; border:1px solid var(--rule); border-radius:14px;
+  background:var(--bone-lift); overflow:hidden; text-align:left;
+  font:inherit; color:inherit; cursor:pointer; padding:0;
+}
+.rec-card .tile{ width:100%; height:112px; border:0; border-radius:0; }
+.rec-card .rc-body{ padding:12px 13px 14px; }
+.rec-card .rc-name{ font-size:13.5px; font-weight:600; }
+.rec-card .rc-why{ font-size:11.5px; color:var(--ink-52); margin-top:4px; line-height:1.35; }
+
+/* ---------- coming soon (shop + rewards) ---------- */
+/* The screen becomes a flex column so the block can centre in what is left
+   after the header; the tab bar sits over the lower 96px, so the .screen
+   bottom padding already lifts it to look optically centred. */
+#s-shop.active, #s-rewards.active{ display:flex; flex-direction:column; min-height:100%; }
+
+.soon-simple{
+  flex:1; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; text-align:center;
+}
+.soon-clock{
+  width:62px; height:62px; border-radius:50%;
+  border:1px solid var(--rule); display:grid; place-items:center;
+  color:var(--gold); margin-bottom:24px;
+}
+.soon-simple h1{ margin-bottom:14px; }
+.soon-simple p{
+  margin:0; max-width:29ch;
+  font-size:14.5px; line-height:1.6; color:var(--ink-52);
+}
+
+/* ---------- responsive: real phone ---------- */
+@media (max-width:520px){
+  body{ padding:0; display:block; background:var(--bone); }
+  .stage{ gap:0; }
+  .phone{ width:100vw; height:100dvh; border-radius:0; border:0; box-shadow:none; }
+  .frame-note{ display:none; }
+}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="phone" id="phone">
+
+    <div class="statusbar">
+      <span id="clock">9:41</span>
+      <span class="glyphs"><i></i><i class="b"></i></span>
+    </div>
+
+    <div class="viewport" id="viewport">
+
+      <!-- ================= HOME ================= -->
+      <section class="screen active" id="s-home">
+        <div class="home-intro" id="home-intro">
+          <h1 class="h-display">Good afternoon,<br>Marcus.</h1>
+          <p class="label" id="home-daystamp">Monday · Hobbs</p>
+        </div>
+
+        <header class="appbar" id="appbar">
+          <div class="appbar-row">
+            <button class="utility-btn" onclick="openSheet('sh-notify')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="m4 7 8 7 8-7"/></svg>
+              Inbox <span class="notice"></span>
+            </button>
+            <button class="utility-btn" onclick="toast('Studio · 215 W Broadway, Suite D')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              Studio
+            </button>
+            <span class="spacer"></span>
+            <button class="icon-btn" onclick="openSettings()" aria-label="Settings">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45"><circle cx="12" cy="12" r="3.2"/><path d="M19.5 12a7.5 7.5 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7.6 7.6 0 0 0-2.1-1.2L14.6 3h-4l-.4 2.6a7.6 7.6 0 0 0-2.1 1.2l-2.3-1-2 3.4 2 1.5a7.5 7.5 0 0 0 0 2.5l-2 1.5 2 3.4 2.3-1a7.6 7.6 0 0 0 2.1 1.2l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 2.1-1.2l2.3 1 2-3.4-2-1.5c.06-.4.1-.8.1-1.2Z"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- everything below the bar drifts slower than the scroll, so the page
+             reads as passing behind the header rather than with it -->
+        <div class="home-parallax" id="home-parallax">
+
+        <section class="points-card">
+          <p class="label">Blendz points</p>
+          <div style="display:flex;align-items:baseline;gap:10px">
+            <div class="points-number" id="home-pts">1,240</div>
+            <span class="tag gold" id="home-pts-rate" style="display:none">2× earning</span>
+          </div>
+          <div class="meter"><span id="home-meter" style="width:62%"></span></div>
+          <p class="points-copy" id="home-pts-next">350 to a free lineup</p>
+          <button class="points-go" onclick="go('rewards')" aria-label="View rewards">→</button>
+        </section>
+
+        <div id="home-appt"></div>
+
+        <div class="editorial-grid">
+          <article class="editorial-card">
+            <div class="editorial-photo" aria-label="Style photo placeholder"></div>
+            <div class="editorial-copy">
+              <h3>Find your next look</h3>
+              <p>Explore styles that fit you.</p>
+              <button onclick="go('profile')">View styles&nbsp; →</button>
+            </div>
+          </article>
+          <article class="editorial-card">
+            <div class="editorial-photo" aria-label="Detail photo placeholder"></div>
+            <div class="editorial-copy">
+              <h3>The details matter</h3>
+              <p>Precision. Ritual. Results.</p>
+              <button onclick="go('book')">Discover the experience&nbsp; →</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="home-lower">
+          <div class="rule"></div>
+          <div id="home-member"></div>
+          <div class="rule"></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px">
+            <h2 class="h-sec">Your recent work</h2>
+            <button class="btn quiet" onclick="go('profile')">All visits</button>
+          </div>
+          <div class="reel">
+            <div class="tile" onclick="openVisit(0)"><b>JUL 24</b></div>
+            <div class="tile" onclick="openVisit(1)"><b>JUL 03</b></div>
+            <div class="tile" onclick="openVisit(2)"><b>JUN 12</b></div>
+            <div class="tile" onclick="openVisit(3)"><b>MAY 22</b></div>
+          </div>
+        </div>
+        </div><!-- /#home-parallax -->
+      </section>
+
+      <!-- Booking lives in the #sh-book sheet, not as a screen. -->
+
+      <!-- ================= SHOP ================= -->
+      <section class="screen" id="s-shop">
+        <div class="topbar"><div class="monogram">Shop</div></div>
+
+        <div class="soon-simple">
+          <div class="soon-clock"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.6v5.6l3.4 2"/></svg></div>
+          <h1 class="h-sec">Coming soon</h1>
+          <p>I&rsquo;d rather it be right than early. The shop opens once it&rsquo;s good enough to put my name on.</p>
+        </div>
+      </section>
+
+      <!-- ================= REWARDS ================= -->
+      <section class="screen" id="s-rewards">
+        <div class="topbar"><div class="monogram">Rewards</div></div>
+
+        <div class="soon-simple">
+          <div class="soon-clock"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 6.6v5.6l3.4 2"/></svg></div>
+          <h1 class="h-sec">Coming soon</h1>
+          <p>Still being worked on. Your points keep counting in the meantime &mdash; the catalogue opens when it&rsquo;s right.</p>
+        </div>
+      </section>
+
+      <!-- ================= PROFILE ================= -->
+      <section class="screen" id="s-profile">
+        <div class="topbar">
+          <div class="monogram">Profile</div>
+          <div class="acts">
+            <button class="icon-btn" onclick="openSheet('sh-refer')" aria-label="Refer a friend">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM19 19h2v2h-2zM14 19h2v2h-2zM19 14h2v2h-2z"/></svg>
+            </button>
+            <button class="icon-btn" onclick="openSettings()" aria-label="Settings">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H1a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 2.6 7a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H7a1.6 1.6 0 0 0 1-1.5V1a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V7a1.6 1.6 0 0 0 1.5 1H23a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="pf-hero">
+          <div class="avatar">M</div>
+          <div class="grow">
+            <h2 class="h-sec">Marcus Vale</h2>
+            <p class="small" id="pf-since" style="margin-top:3px">Client since March 2025</p>
+          </div>
+        </div>
+
+        <div class="pf-stats" id="pf-stats"></div>
+
+        <div class="rule"></div>
+        <div id="pf-member"></div>
+
+        <div class="rule"></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+          <h2 class="h-sec">Recent haircuts</h2>
+          <span class="small" id="pf-visit-count">14 visits</span>
+        </div>
+        <div id="pf-cuts"></div>
+
+        <div class="rule"></div>
+        <h2 class="h-sec" style="margin-bottom:2px">Past purchases</h2>
+        <p class="small" style="margin:6px 0 2px">Bought at the studio. The in-app shop opens soon.</p>
+        <div id="pf-orders"></div>
+
+        <div class="rule"></div>
+        <h2 class="h-sec" style="margin-bottom:6px">Might suit you</h2>
+        <p class="small" style="margin:0 0 14px">Drawn from your last six visits and how your hair grows out.</p>
+        <div class="rec" id="pf-recs"></div>
+
+        <div class="rule"></div>
+        <button class="row" onclick="openSheet('sh-refer')">
+          <div class="grow">
+            <div class="ttl">Refer a friend</div>
+            <div class="sub" id="pf-refer-sub">Show them your code — you both earn</div>
+          </div>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+
+        <div class="rule"></div>
+        <p class="small" style="text-align:center">Prototype v1 · not connected to live booking</p>
+      </section>
+
+      <!-- ================= ACCOUNT (full page) ================= -->
+      <section class="screen" id="s-settings">
+        <div class="topbar topbar-nav">
+          <button class="icon-btn" onclick="settingsBack()" aria-label="Back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="sheet-title" id="set-title-sm" style="opacity:0">Account</div>
+          <span class="icon-btn" style="visibility:hidden"></span>
+        </div>
+
+        <h2 class="set-title-lg" id="set-title-lg">Account</h2>
+        <div class="set-name">Marcus Vale</div>
+        <!-- Filled in by renderSettings(). A literal address in the markup gets
+             rewritten by Cloudflare's email-obfuscation scanner at the edge,
+             which also injects a decoder script into the page. -->
+        <div class="set-email" id="set-email"></div>
+        <p class="small" id="set-id-sub" style="margin-top:6px">Client since March 2025</p>
+
+        <h3 class="set-sec">Profile</h3>
+        <button class="row" onclick="toast('Personal info is a later screen.')">
+          <div class="grow"><div class="ttl">Personal info</div></div><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button class="row" onclick="openSheet('sh-card')">
+          <div class="grow"><div class="ttl">Payment methods</div></div><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button class="row" onclick="openSheet('sh-member')">
+          <div class="grow"><div class="ttl">Membership</div><div class="sub" id="set-member">Not a member</div></div><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button class="row" onclick="toast('Every visit and purchase, itemised.')">
+          <div class="grow"><div class="ttl">Booking and purchase history</div></div><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button class="row" onclick="openSheet('sh-refer')">
+          <div class="grow"><div class="ttl">Refer a friend</div><div class="sub">DOM-M4RC</div></div><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button class="row" onclick="toast('What is stored, and for how long.')">
+          <div class="grow"><div class="ttl">Privacy and data</div></div><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button class="row" onclick="toast('Client ID · DB-4417')">
+          <div class="grow"><div class="ttl">Client ID</div></div><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button class="row" onclick="toast('Three marks to choose from.')">
+          <div class="grow"><div class="ttl">App icon</div></div><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+
+        <h3 class="set-sec">Security</h3>
+        <div class="row" style="cursor:default">
+          <div class="grow"><div class="ttl">2-factor authentication</div></div>
+          <button class="btn sm" onclick="toast('Two-factor is on. We will text a code at sign in.')">Turn on</button>
+        </div>
+        <div class="row" onclick="tog(this)"><div class="grow"><div class="ttl">Face ID</div></div><div class="toggle on"></div></div>
+
+        <h3 class="set-sec">Studio permissions</h3>
+        <div class="row" onclick="tog(this)"><div class="grow"><div class="ttl">Use my photos</div><div class="sub">Lets Dom post your cut. Off by default.</div></div><div class="toggle"></div></div>
+        <div class="row" onclick="tog(this)"><div class="grow"><div class="ttl">Remember my preferences</div><div class="sub">Guard lengths, beard line, how you take it</div></div><div class="toggle on"></div></div>
+
+        <h3 class="set-sec">Notification preferences</h3>
+        <div class="row" onclick="tog(this)"><div class="grow"><div class="ttl">Inbox messages</div></div><div class="toggle on"></div></div>
+        <div class="row" onclick="tog(this)"><div class="grow"><div class="ttl">Appointment reminders</div><div class="sub">24 hours and 2 hours before</div></div><div class="toggle on"></div></div>
+        <div class="row" onclick="tog(this)"><div class="grow"><div class="ttl">Cancellation openings</div><div class="sub" id="set-waitsub">Alerts when a slot frees up</div></div><div class="toggle on"></div></div>
+        <div class="row" onclick="tog(this)"><div class="grow"><div class="ttl">Receipts and bookings</div></div><div class="toggle on"></div></div>
+        <div class="row" onclick="tog(this)"><div class="grow"><div class="ttl">Product drops</div></div><div class="toggle"></div></div>
+
+        <h3 class="set-sec">Help and policies</h3>
+        <button class="row" onclick="toast('Message sent. Dom replies himself.')">
+          <div class="grow"><div class="ttl">Help</div></div>
+          <svg class="chev" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.6"/><path d="m5.7 5.7 3.8 3.8M18.3 5.7l-3.8 3.8M18.3 18.3l-3.8-3.8M5.7 18.3l3.8-3.8"/></svg>
+        </button>
+        <button class="row" onclick="toast('Application terms.')">
+          <div class="grow"><div class="ttl">Application terms</div></div>
+          <svg class="chev" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M7 3h10a2 2 0 0 1 2 2v16l-3-2-2 2-2-2-2 2-2-2-3 2V5a2 2 0 0 1 2-2Z"/><path d="M9 8h6M9 12h6"/></svg>
+        </button>
+        <button class="row" onclick="toast('Privacy notice.')">
+          <div class="grow"><div class="ttl">Privacy notice</div></div>
+          <svg class="chev" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/></svg>
+        </button>
+        <button class="row" onclick="toast('This would ask twice before doing anything.')">
+          <div class="grow"><div class="ttl">Delete account</div></div><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+
+        <div class="set-actions">
+          <button class="btn ghost block" onclick="toast('Your information is never sold or shared.')">Do not sell or share my personal information</button>
+          <button class="btn ghost block" onclick="toast('Signed out. Reopen the demo to come back.')">Sign out</button>
+        </div>
+
+        <div class="rule soft"></div>
+        <button class="btn quiet block" onclick="resetDemo()">Reset demo</button>
+        <p class="set-foot">v0.1 · prototype — made with scissors in Hobbs, NM</p>
+      </section>
+
+    </div><!-- /viewport -->
+
+    <!-- ================= TAB BAR ================= -->
+    <nav class="tabbar">
+      <button class="tab on" data-tab="home" onclick="go('home')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>Home</span>
+      </button>
+      <button class="tab" data-tab="book" onclick="go('book')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Book</span>
+      </button>
+      <button class="tab" data-tab="shop" onclick="go('shop')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Shop</span>
+      </button>
+      <button class="tab" data-tab="rewards" onclick="go('rewards')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 3l2.4 5.6L20 9.5l-4 4 1 6-5-2.9L7 19.5l1-6-4-4 5.6-.9z"/></svg><span>Rewards</span>
+      </button>
+      <button class="tab" data-tab="profile" onclick="go('profile')">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span>Profile</span>
+      </button>
+    </nav>
+
+    <!-- floating appointment button — label and action set by renderFab() -->
+    <button class="fab" id="fab" type="button"></button>
+
+    <!-- ================= SHEETS ================= -->
+    <div class="scrim" id="scrim" onclick="closeSheet()"></div>
+
+    <!-- the whole booking + payment flow, start to confirmation -->
+    <div class="sheet fixed" id="sh-book">
+      <div class="grip"></div>
+      <div class="sheet-head">
+        <button class="icon-btn" id="book-back" onclick="bookBack()" style="visibility:hidden" aria-label="Back">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="sheet-title" id="book-title">Reserve</div>
+        <button class="icon-btn" onclick="closeSheet()" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="steps" id="book-steps"><i class="on"></i><i></i><i></i><i></i></div>
+      <div class="sheet-body" id="book-body">
+        <div id="book-stage"></div>
+      </div>
+    </div>
+
+    <div class="sheet fixed" id="sh-refer">
+      <div class="grip"></div>
+      <div class="sheet-head">
+        <span class="icon-btn" style="visibility:hidden"></span>
+        <div class="sheet-title">Refer a friend</div>
+        <button class="icon-btn" onclick="closeSheet()" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body" id="refer-body"></div>
+    </div>
+
+    <div class="sheet fixed" id="sh-manage">
+      <div class="grip"></div>
+      <div class="sheet-body" id="manage-body"></div>
+    </div>
+
+    <div class="sheet" id="sh-member">
+      <div class="grip"></div>
+      <div class="sheet-body">
+        <p class="label gold">Membership</p>
+        <h2 class="h-display" style="margin:12px 0 14px">A standard,<br>kept on retainer.</h2>
+        <p class="body">Two services a month, a product bundle every six to eight weeks, and the price you join at held for as long as the membership stays active.</p>
+        <div class="rule soft"></div>
+        <div class="row" style="cursor:default"><div class="grow"><div class="ttl">Two services each month</div><div class="sub">Cut, or cut and beard. Book without a payment step.</div></div></div>
+        <div class="row" style="cursor:default"><div class="grow"><div class="ttl">Product bundle every 6–8 weeks</div><div class="sub">Chosen for your hair, shipped or waiting at the chair.</div></div></div>
+        <div class="row" style="cursor:default"><div class="grow"><div class="ttl">Double points, member pricing</div><div class="sub">10% off everything in the shop, on top of auto-ship.</div></div></div>
+        <div class="row" style="cursor:default"><div class="grow"><div class="ttl">First on the cancellation list</div><div class="sub">A two-hour head start on any slot that opens.</div></div></div>
+        <div class="rule soft"></div>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px">
+          <span class="h-sec mono-num">$89</span><span class="small">per month · pause once a year</span>
+        </div>
+        <p class="small" style="margin:0 0 18px">Unused services expire at month end. Your rate is held for the life of the membership.</p>
+        <button class="btn block" onclick="joinMembership()">Join</button>
+        <button class="btn quiet block" style="margin-top:10px" onclick="closeSheet()">Not now</button>
+      </div>
+    </div>
+
+    <div class="sheet" id="sh-cart">
+      <div class="grip"></div>
+      <div class="sheet-body">
+        <p class="label">Your order</p>
+        <div id="cart-body" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <div class="sheet" id="sh-visit">
+      <div class="grip"></div>
+      <div class="sheet-body" id="visit-body"></div>
+    </div>
+
+    <div class="sheet" id="sh-notify">
+      <div class="grip"></div>
+      <div class="sheet-body">
+        <p class="label">Notifications</p>
+        <div style="margin-top:10px">
+          <div class="row" style="cursor:default"><div class="grow"><div class="ttl">A slot opened Thursday at 11:15</div><div class="sub">Members had first look · now open to everyone</div></div><button class="btn sm ghost" onclick="closeSheet();go('book')">Take it</button></div>
+          <div class="row" style="cursor:default"><div class="grow"><div class="ttl">Finishing paste is running low</div><div class="sub">31 days since your last one</div></div><button class="btn sm ghost" onclick="closeSheet();go('shop')">Reorder</button></div>
+          <div class="row" style="cursor:default"><div class="grow"><div class="ttl">You crossed 1,000 points</div><div class="sub">A free lineup is within reach</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet" id="sh-card">
+      <div class="grip"></div>
+      <div class="sheet-body">
+        <p class="label">Payment method</p>
+        <h2 class="h-sec" style="margin:12px 0 10px">Visa ···· 4242</h2>
+        <p class="body">Kept quietly on file so booking stays one tap. Charged only when you choose to pay now, or under the cancellation policy.</p>
+        <div class="rule soft"></div>
+        <p class="label">Cancellation policy</p>
+        <div class="summary" style="margin-top:8px">
+          <div class="line"><dt>More than 24 hours out</dt><dd>Free</dd></div>
+          <div class="line"><dt>Inside 24 hours</dt><dd>50%</dd></div>
+          <div class="line"><dt>No-show</dt><dd>100%</dd></div>
+        </div>
+        <button class="btn ghost block" style="margin-top:20px" onclick="closeSheet()">Close</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"><i></i><span id="toast-msg"></span></div>
+
+  </div>
+  <p class="frame-note">Dom.Blendz app — demo v1 — tap anything</p>
+</div>
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+const SERVICES = [
+  { id:'cut',   name:'Signature cut',   dur:'45 min', price:50, member:true  },
+  { id:'both',  name:'Cut and beard',   dur:'45 min', price:60, member:true  },
+  { id:'line',  name:'Line-up',         dur:'20 min', price:25, member:false },
+  { id:'beard', name:'Beard detail',    dur:'30 min', price:30, member:false }
+];
+
+const PRODUCTS = [
+  { id:'paste',   name:'Finishing paste',  cat:'Hair',  price:28, desc:'Matte hold that stays workable through the day.' },
+  { id:'oil',     name:'Beard oil',        cat:'Beard', price:24, desc:'Light, unscented, absorbs without shine.' },
+  { id:'wash',    name:'Daily cleanser',   cat:'Hair',  price:22, desc:'Gentle enough for the days between visits.' },
+  { id:'brush',   name:'Blend brush',      cat:'Tools', price:18, desc:'Boar bristle. Sets the direction after a cut.' }
+];
+
+const REWARDS = [
+  { name:'$5 off a product', cost:250 },
+  { name:'Free lineup',      cost:400 },
+  { name:'Free product',     cost:900,  note:'Up to $30' },
+  { name:'Free service',     cost:1500 }
+];
+
+const VISITS = [
+  { date:'24 July 2026',  svc:'Signature cut', note:'Two on the sides, textured through the top. Natural beard line, tightened at the cheek.' },
+  { date:'3 July 2026',   svc:'Cut and beard', note:'Same guard, a touch longer on top for the wedding. Beard taken down one length.' },
+  { date:'12 June 2026',  svc:'Signature cut', note:'Standard. Slight weight removed at the crown.' },
+  { date:'22 May 2026',   svc:'Cut and beard', note:'First time with the new part. Kept the line soft.' },
+  { date:'1 May 2026',    svc:'Signature cut', note:'Took the sides down a guard for the heat. Top untouched.' },
+  { date:'10 April 2026', svc:'Line-up',       note:'Quick tidy between cuts. Beard left alone.' }
+];
+
+const PURCHASES = [
+  { date:'11 Jul 2026', item:'Finishing paste', amount:28, how:'At the studio' },
+  { date:'2 Jun 2026',  item:'Beard oil',       amount:24, how:'At the studio' },
+  { date:'14 May 2026', item:'Finishing paste', amount:28, how:'At the studio' }
+];
+
+/* Framed as observations from the chair, not upsells. */
+const RECS = [
+  { name:'Textured crop',         why:'Keeps the weight off the crown you always ask me to thin.' },
+  { name:'Low taper, longer top', why:'Same sides. Buys you an extra two weeks between visits.' },
+  { name:'Classic side part',     why:'For the evenings you book around.' },
+  { name:'Shadow fade',           why:'Softer grow-out than the skin fade you had in May.' }
+];
+
+const S = {
+  member: false,
+  points: 1240,
+  appt: null,          // { svcId, dateISO, time, pay }
+  cart: [],            // { id, mode }
+  shopMode: {},        // productId -> 'once' | 'auto'
+  shopFilter: 'All',
+  step: 1,
+  draft: { svcId:null, dateISO:null, time:null, pay:null, waitlist:false },
+  redeemed: [],
+  referrals: 0,
+  returnTo: 'home',            // which tab the Account page was opened from
+  activity: [
+    { t:'Signature cut', p:'+50', d:'24 Jul' },
+    { t:'Finishing paste', p:'+28', d:'11 Jul' },
+    { t:'Referral · Andre', p:'+150', d:'2 Jul' }
+  ]
+};
+
+const DAYNAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const SLOTS = ['9:00','9:45','10:30','11:15','12:00','12:45','1:30','2:15','3:00','3:45','4:30'];
+
+const money = n => '$' + n.toFixed(n % 1 ? 2 : 0);
+const svcById = id => SERVICES.find(s => s.id === id);
+const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+/* local-date ISO — never via toISOString(), which shifts to UTC and loses a day west of Greenwich */
+const iso = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const fromISO = s => { const [y,m,dd] = s.split('-').map(Number); return new Date(y, m-1, dd); };
+const fullDay = d => ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()];
+
+/* deterministic "taken" slots so the calendar feels real */
+function slotTaken(dateISO, i){
+  const seed = fromISO(dateISO).getDate();
+  return ((seed * 7 + i * 5) % 11) < 4;
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+function go(screen){
+  // Booking is a sheet, not a destination — every existing go('book') call site
+  // (tab bar, home card, notifications, "book this again") lands here.
+  if (screen === 'book'){ openBooking(); return; }
+
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('s-' + screen).classList.add('active');
+  // Account is a page you push to, not a tab — leave the tab you came from lit
+  if (screen !== 'settings'){
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === screen));
+  }
+  // jump, don't glide: .viewport sets scroll-behavior:smooth, which would leave
+  // the header/title mid-fade for the length of the animation after a tab change
+  const vp = document.getElementById('viewport');
+  const prevBehavior = vp.style.scrollBehavior;
+  vp.style.scrollBehavior = 'auto';
+  vp.scrollTop = 0;
+  vp.style.scrollBehavior = prevBehavior;
+
+  closeSheet();
+  if (screen === 'home')    renderHome();
+  if (screen === 'shop')    renderShop();
+  if (screen === 'rewards') renderRewards();
+  if (screen === 'profile') renderProfile();
+  if (screen === 'settings') renderSettings();
+  renderFab();
+  onScroll();   // scrollTop is back to 0 — clear any leftover fade/drift
+}
+
+/* ============================================================
+   HOME
+   ============================================================ */
+function renderHome(){
+  const el = document.getElementById('home-appt');
+  document.getElementById('home-daystamp').textContent = fullDay(new Date()) + ' · Hobbs';
+
+  if (S.appt){
+    const d = fromISO(S.appt.dateISO);
+    const s = svcById(S.appt.svcId);
+    el.innerHTML = `
+      <section class="appointment-card">
+        <div class="appointment-copy next-appt">
+          <p class="label">Your next appointment</p>
+          <div class="when">${fullDay(d)},<br>${MONTHS[d.getMonth()]} ${d.getDate()} · ${S.appt.time}</div>
+          <p class="small">${s.name} · ${s.dur}</p>
+          <div class="appt-acts">
+            <button class="btn sm" onclick="go('book')">Manage appointment</button>
+            <button class="calendar-link" onclick="toast('Added to your calendar.')">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+              Add to calendar
+            </button>
+          </div>
+        </div>
+        <div class="appointment-photo" aria-label="Appointment photo placeholder"></div>
+      </section>`;
+  } else {
+    el.innerHTML = `
+      <section class="appointment-card">
+        <div class="appointment-copy next-appt">
+          <p class="label">No appointment booked</p>
+          <div class="when">It has been<br>18 days.</div>
+          <p class="small">You usually visit every three weeks.</p>
+          <div class="appt-acts"><button class="btn sm" onclick="go('book')">Reserve a time</button></div>
+        </div>
+        <div class="appointment-photo" aria-label="Appointment photo placeholder"></div>
+      </section>`;
+  }
+
+  document.getElementById('home-pts').textContent = S.points.toLocaleString();
+  document.getElementById('home-pts-rate').style.display = S.member ? 'inline-flex' : 'none';
+
+  const nx = nextReward();
+  document.getElementById('home-pts-next').textContent = nx ? `${nx.gap.toLocaleString()} to a ${nx.name.toLowerCase()}` : 'Everything unlocked';
+  document.getElementById('home-meter').style.width = (nx ? nx.pct : 100) + '%';
+
+  const m = document.getElementById('home-member');
+  m.innerHTML = S.member ? `
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <p class="label gold">Member</p><span class="tag stone">since today</span>
+      </div>
+      <h3 class="h-sec" style="margin:11px 0 8px">1 of 2 services left</h3>
+      <p class="small">Resets on the 1st. Your bundle ships in 4 weeks.</p>
+      <button class="btn quiet" onclick="go('profile')">Manage membership →</button>
+    </div>` : `
+    <div class="panel">
+      <p class="label gold">Membership</p>
+      <h3 class="h-sec" style="margin:11px 0 8px">Two services a month,<br>at the rate you join at.</h3>
+      <p class="small">Held for as long as the membership stays active.</p>
+      <button class="btn sm" style="margin-top:16px" onclick="openSheet('sh-member')">See membership</button>
+    </div>`;
+
+  renderFab();   // keeps the floating button in step with S.appt
+}
+
+/* ============================================================
+   FLOATING APPOINTMENT BUTTON
+   Home only. Reads as "Book" until something is on the books,
+   then becomes the way into managing it.
+   ============================================================ */
+const FAB_ICON_BOOK = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>';
+const FAB_ICON_MANAGE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>';
+
+function renderFab(){
+  const fab = document.getElementById('fab');
+  const onHome = document.getElementById('s-home').classList.contains('active');
+
+  fab.classList.toggle('on', onHome);
+  document.getElementById('phone').classList.toggle('fab-on', onHome);
+  if (!onHome) return;
+
+  const booked = !!S.appt;
+  const label = booked ? 'Manage appointment' : 'Book appointment';
+  fab.innerHTML = (booked ? FAB_ICON_MANAGE : FAB_ICON_BOOK) + `<span>${label}</span>`;
+  fab.setAttribute('aria-label', label);
+  fab.onclick = booked ? () => openSheet('sh-manage') : () => go('book');
+}
+
+function renderManage(){
+  const body = document.getElementById('manage-body');
+  if (!S.appt){
+    body.innerHTML = `
+      <h2 class="h-sec" style="margin:8px 0 10px">Nothing on the books.</h2>
+      <p class="body">Reserve a time and it will show up here.</p>
+      <button class="btn block" style="margin-top:22px" onclick="closeSheet();go('book')">Book appointment</button>`;
+    return;
+  }
+  const d = fromISO(S.appt.dateISO);
+  const s = svcById(S.appt.svcId);
+  const freeToCancel = Math.round((d - today()) / 86400000) >= 1;
+
+  body.innerHTML = `
+    <p class="label">Your appointment</p>
+    <h2 class="h-display" style="margin:12px 0 12px">${fullDay(d)},<br>${MONTHS[d.getMonth()]} ${d.getDate()}</h2>
+    <p class="body">${S.appt.time} · ${s.name} · ${s.dur}</p>
+    <div class="rule soft"></div>
+    <div class="summary">
+      <div class="line"><dt>Where</dt><dd>215 W Broadway, Suite D</dd></div>
+      <div class="line"><dt>Payment</dt><dd>${S.appt.paidLabel}</dd></div>
+      <div class="line"><dt>Cancellation</dt><dd>${freeToCancel ? 'Free until 24h before' : '50% inside 24 hours'}</dd></div>
+    </div>
+    <button class="btn block" style="margin-top:24px" onclick="closeSheet();go('book')">Reschedule</button>
+    <button class="btn ghost block" style="margin-top:10px" onclick="toast('Added to your calendar.')">Add to calendar</button>
+    <button class="btn quiet block" style="margin-top:14px;color:var(--red)" onclick="closeSheet();cancelAppt()">Cancel appointment</button>`;
+}
+
+function nextReward(){
+  const up = REWARDS.find(r => r.cost > S.points);
+  if (!up) return null;
+  const prev = [0, ...REWARDS.map(r => r.cost)].filter(c => c <= S.points).pop() || 0;
+  return { name:up.name, gap:up.cost - S.points, pct: Math.round(((S.points - prev) / (up.cost - prev)) * 100) };
+}
+
+function rebookUsual(){
+  S.draft = { svcId:'cut', dateISO:null, time:null, pay:null, waitlist:false };
+  S.step = 2;
+  go('book');
+  toast('Signature cut selected. Pick a day.');
+}
+
+function cancelAppt(){
+  const d = fromISO(S.appt.dateISO);
+  const days = Math.round((d - today()) / 86400000);
+  S.appt = null;
+  renderHome();
+  toast(days >= 1 ? 'Cancelled. No fee — more than 24 hours out.' : 'Cancelled. A 50% fee applies inside 24 hours.');
+}
+
+/* ============================================================
+   BOOKING
+   ============================================================ */
+function renderBook(){
+  document.querySelectorAll('#book-steps i').forEach((i, n) => i.classList.toggle('on', n < S.step));
+  // visibility, not display — the head keeps its centred title either way
+  document.getElementById('book-back').style.visibility = (S.step > 1 && S.step < 5) ? 'visible' : 'hidden';
+  document.getElementById('book-steps').style.display = S.step < 5 ? 'flex' : 'none';
+  const titles = { 1:'Reserve', 2:'Pick a day', 3:'Payment', 4:'Review', 5:'Reserved' };
+  document.getElementById('book-title').textContent = titles[S.step];
+  const stage = document.getElementById('book-stage');
+
+  /* --- step 1: service --- */
+  if (S.step === 1){
+    stage.innerHTML = `
+      <h1 class="h-display">What are we<br>doing today?</h1>
+      <div class="rule"></div>
+      ${SERVICES.map(s => `
+        <button class="row" onclick="pickService('${s.id}')">
+          <div class="grow">
+            <div class="ttl">${s.name}</div>
+            <div class="sub">${s.dur}${S.member && s.member ? ' · included in your membership' : ''}</div>
+          </div>
+          <div class="price">${S.member && s.member ? '<span class="tag gold">Included</span>' : money(s.price)}</div>
+          <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18l6-6-6-6"/></svg>
+        </button>`).join('')}
+      <div class="rule"></div>
+      <p class="small">Every appointment is 45 minutes on the book, whatever the service — the time is yours.</p>`;
+    return;
+  }
+
+  /* --- step 2: day + time --- */
+  if (S.step === 2){
+    const days = Array.from({length:14}, (_,i) => addDays(today(), i));
+    const sel = S.draft.dateISO;
+    stage.innerHTML = `
+      <h1 class="h-display">When suits<br>you?</h1>
+      <div class="rule"></div>
+      <div class="days">
+        ${days.map(d => `
+          <button class="day ${iso(d)===sel?'on':''}" onclick="pickDay('${iso(d)}')">
+            <div class="dw">${DAYNAMES[d.getDay()]}</div>
+            <div class="dd">${d.getDate()}</div>
+          </button>`).join('')}
+      </div>
+      ${sel ? `
+        <div class="rule soft"></div>
+        <p class="label" style="margin-bottom:14px">${fullDay(fromISO(sel))}, ${MONTHS[fromISO(sel).getMonth()]} ${fromISO(sel).getDate()}</p>
+        <div class="slots">
+          ${SLOTS.map((t,i) => {
+            const taken = slotTaken(sel, i);
+            return `<button class="slot ${S.draft.time===t?'on':''}" ${taken?'disabled':''} onclick="pickTime('${t}')">${t}</button>`;
+          }).join('')}
+        </div>
+        <div class="rule soft"></div>
+        <div class="row" onclick="toggleWaitlist(this)" style="border:0">
+          <div class="grow">
+            <div class="ttl">Tell me if something opens sooner</div>
+            <div class="sub">${S.member ? 'Members hear two hours before anyone else' : 'Members are notified first'}</div>
+          </div>
+          <div class="toggle ${S.draft.waitlist?'on':''}"></div>
+        </div>
+        <button class="btn block" style="margin-top:12px" ${S.draft.time?'':'disabled'} onclick="toStep(3)">Continue</button>
+      ` : `<p class="small" style="margin-top:20px">Choose a day to see open times.</p>`}`;
+    return;
+  }
+
+  /* --- step 3: payment --- */
+  if (S.step === 3){
+    const s = svcById(S.draft.svcId);
+    const included = S.member && s.member;
+    if (included){
+      stage.innerHTML = `
+        <h1 class="h-display">Nothing to<br>settle.</h1>
+        <div class="rule"></div>
+        <div class="panel">
+          <p class="label gold">Included</p>
+          <h3 class="h-sec" style="margin:11px 0 8px">${s.name}</h3>
+          <p class="small">This is 1 of your 2 services this month. Nothing is charged.</p>
+        </div>
+        <div class="rule"></div>
+        <p class="small">Your card stays on file only for the cancellation policy — free up to 24 hours out.</p>
+        <button class="btn block" style="margin-top:22px" onclick="S.draft.pay='member';toStep(4)">Continue</button>`;
+      return;
+    }
+    stage.innerHTML = `
+      <h1 class="h-display">Now, or at<br>the chair.</h1>
+      <div class="rule"></div>
+      <button class="pay-opt ${S.draft.pay==='now'?'on':''}" onclick="pickPay('now')">
+        <div class="radio"></div>
+        <div class="grow"><div class="ttl">Pay now</div><div class="sub">Visa ···· 4242 · ${money(s.price)}</div></div>
+      </button>
+      <button class="pay-opt ${S.draft.pay==='shop'?'on':''}" onclick="pickPay('shop')">
+        <div class="radio"></div>
+        <div class="grow"><div class="ttl">Pay at the shop</div><div class="sub">Card stays on file, nothing charged today</div></div>
+      </button>
+      <div class="rule soft"></div>
+      <p class="label" style="margin-bottom:10px">Cancellation</p>
+      <div class="summary">
+        <div class="line"><dt>More than 24 hours out</dt><dd>Free</dd></div>
+        <div class="line"><dt>Inside 24 hours</dt><dd>50%</dd></div>
+        <div class="line"><dt>No-show</dt><dd>100%</dd></div>
+      </div>
+      <button class="btn block" style="margin-top:22px" ${S.draft.pay?'':'disabled'} onclick="toStep(4)">Continue</button>`;
+    return;
+  }
+
+  /* --- step 4: review --- */
+  if (S.step === 4){
+    const s = svcById(S.draft.svcId);
+    const d = fromISO(S.draft.dateISO);
+    const included = S.draft.pay === 'member';
+    const pts = included ? 0 : s.price * (S.member ? 2 : 1);
+    stage.innerHTML = `
+      <h1 class="h-display">Yours, once<br>you confirm.</h1>
+      <div class="rule"></div>
+      <div class="summary">
+        <div class="line"><dt>Service</dt><dd>${s.name}</dd></div>
+        <div class="line"><dt>When</dt><dd>${fullDay(d)}, ${MONTHS[d.getMonth()].slice(0,3)} ${d.getDate()} · ${S.draft.time}</dd></div>
+        <div class="line"><dt>Where</dt><dd>215 W Broadway, Suite D</dd></div>
+        <div class="line"><dt>Payment</dt><dd>${included ? 'Included in membership' : (S.draft.pay==='now' ? money(s.price) + ' now' : money(s.price) + ' at the shop')}</dd></div>
+        <div class="line"><dt>Points earned</dt><dd>${pts ? '+' + pts.toLocaleString() : '—'}</dd></div>
+      </div>
+      ${!S.member ? `
+        <div class="rule"></div>
+        <div class="panel">
+          <p class="label gold">Worth knowing</p>
+          <p class="small" style="margin-top:9px">Two of these a month is $89 as a member — and the points double.</p>
+          <button class="btn quiet" onclick="openSheet('sh-member')">See membership →</button>
+        </div>` : ''}
+      <button class="btn block" style="margin-top:24px" onclick="confirmBooking()">Confirm</button>
+      <button class="btn quiet block" style="margin-top:10px" onclick="toStep(3)">Back</button>`;
+    return;
+  }
+
+  /* --- step 5: confirmed --- */
+  if (S.step === 5){
+    const d = fromISO(S.appt.dateISO);
+    stage.innerHTML = `
+      <div class="done">
+        <div class="seal"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M20 6L9 17l-5-5"/></svg></div>
+        <h1 class="h-display" style="margin:14px 0 12px">${fullDay(d)},<br>${MONTHS[d.getMonth()]} ${d.getDate()} at ${S.appt.time}</h1>
+        <p class="body" style="max-width:270px;margin:0 auto">${svcById(S.appt.svcId).name}. I'll send a reminder the day before.</p>
+        <div style="margin-top:34px">
+          <button class="btn block" onclick="closeSheet();go('home')">Done</button>
+          <button class="btn quiet block" style="margin-top:12px" onclick="toast('Added to your calendar.')">Add to calendar</button>
+        </div>
+      </div>`;
+  }
+}
+
+function pickService(id){ S.draft.svcId = id; toStep(2); }
+function pickDay(d){ S.draft.dateISO = d; S.draft.time = null; renderBook(); }
+function pickTime(t){ S.draft.time = t; renderBook(); }
+function pickPay(p){ S.draft.pay = p; renderBook(); }
+function toggleWaitlist(el){
+  S.draft.waitlist = !S.draft.waitlist;
+  el.querySelector('.toggle').classList.toggle('on', S.draft.waitlist);
+  if (S.draft.waitlist) toast(S.member ? 'On the list — you get a two-hour head start.' : 'On the list. Members are notified first.');
+}
+/* Opens the booking sheet. A finished booking starts a fresh one; anything
+   mid-flow (or pre-seeded by "book this again") resumes where it left off. */
+function openBooking(){
+  if (S.step === 5){
+    S.step = 1;
+    S.draft = { svcId:null, dateISO:null, time:null, pay:null, waitlist:false };
+  }
+  renderBook();
+  openSheet('sh-book');
+}
+
+function toStep(n){ S.step = n; renderBook(); document.getElementById('book-body').scrollTop = 0; }
+function bookBack(){ if (S.step > 1) toStep(S.step - 1); }
+
+function confirmBooking(){
+  const s = svcById(S.draft.svcId);
+  const included = S.draft.pay === 'member';
+  const earned = included ? 0 : s.price * (S.member ? 2 : 1);
+  S.points += earned;
+  S.appt = {
+    svcId: S.draft.svcId,
+    dateISO: S.draft.dateISO,
+    time: S.draft.time,
+    paidLabel: included ? 'Included' : (S.draft.pay === 'now' ? 'Paid' : 'Paying at the shop')
+  };
+  if (earned) S.activity.unshift({ t: s.name, p: '+' + earned, d: 'Today' });
+  S.step = 5;
+  renderBook();
+  renderHome();   // home now has an appointment; refresh it and the floating button
+}
+
+/* ============================================================
+   SHOP
+   ============================================================ */
+function prodPrice(p){
+  const auto = S.shopMode[p.id] === 'auto';
+  let v = p.price;
+  if (auto) v *= 0.9;
+  if (S.member) v *= 0.9;
+  return Math.round(v * 100) / 100;
+}
+
+function renderShop(){
+  // The shop is parked behind a coming-soon page, so none of this runs. It stays
+  // here, guarded, so restoring the catalogue markup brings it straight back.
+  const chips = document.getElementById('shop-chips');
+  if (!chips){ updateCartCount(); return; }
+
+  const cats = ['All','Hair','Beard','Tools'];
+  chips.innerHTML = cats.map(c =>
+    `<button class="chip ${S.shopFilter===c?'on':''}" onclick="S.shopFilter='${c}';renderShop()">${c}</button>`).join('');
+
+  const list = PRODUCTS.filter(p => S.shopFilter === 'All' || p.cat === S.shopFilter);
+  document.getElementById('shop-list').innerHTML = list.map(p => {
+    const mode = S.shopMode[p.id] || 'once';
+    const now = prodPrice(p);
+    const discounted = now < p.price;
+    return `
+      <div class="prod">
+        <div class="thumb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="7" y="8" width="10" height="13" rx="2"/><path d="M10 8V5h4v3"/></svg></div>
+        <div class="grow">
+          <div class="pn">${p.name}</div>
+          <div class="pd">${p.desc}</div>
+          <div class="buy">
+            <div class="seg">
+              <button class="${mode==='once'?'on':''}" onclick="setMode('${p.id}','once')">One-time</button>
+              <button class="${mode==='auto'?'on':''}" onclick="setMode('${p.id}','auto')">Auto-ship</button>
+            </div>
+            <div>
+              <span class="price-now">${money(now)}</span>
+              ${discounted ? `<span class="price-was">${money(p.price)}</span>` : ''}
+            </div>
+          </div>
+          <button class="btn sm ghost" style="width:100%;margin-top:11px" onclick="addToCart('${p.id}')">Add</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  updateCartCount();
+}
+
+function setMode(id, mode){ S.shopMode[id] = mode; renderShop(); }
+
+function addToCart(id){
+  S.cart.push({ id, mode: S.shopMode[id] || 'once' });
+  updateCartCount();
+  const p = PRODUCTS.find(x => x.id === id);
+  toast(`${p.name} added${(S.shopMode[id]==='auto') ? ' · ships monthly' : ''}.`);
+}
+
+function updateCartCount(){
+  const c = document.getElementById('cart-count');
+  if (!c) return;                       // no cart button while the shop is parked
+  c.textContent = S.cart.length;
+  c.classList.toggle('on', S.cart.length > 0);
+}
+
+function renderCart(){
+  const body = document.getElementById('cart-body');
+  if (!S.cart.length){
+    body.innerHTML = `<h2 class="h-sec" style="margin:8px 0 10px">Nothing here yet.</h2>
+      <p class="body">Four things, chosen because I use them on you.</p>
+      <button class="btn block" style="margin-top:22px" onclick="closeSheet();go('shop')">Browse the shop</button>`;
+    return;
+  }
+  const lines = S.cart.map((c, i) => {
+    const p = PRODUCTS.find(x => x.id === c.id);
+    const v = (() => { let n = p.price; if (c.mode === 'auto') n *= .9; if (S.member) n *= .9; return Math.round(n*100)/100; })();
+    return { p, c, v, i };
+  });
+  const total = lines.reduce((a,l) => a + l.v, 0);
+  const pts = Math.round(total) * (S.member ? 2 : 1);
+
+  body.innerHTML = `
+    <h2 class="h-sec" style="margin:8px 0 14px">Your order</h2>
+    ${lines.map(l => `
+      <div class="row" style="cursor:default">
+        <div class="grow">
+          <div class="ttl">${l.p.name}</div>
+          <div class="sub">${l.c.mode === 'auto' ? 'Auto-ship, monthly' : 'One-time'}${S.member ? ' · member price' : ''}</div>
+        </div>
+        <div class="price">${money(l.v)}</div>
+        <button class="btn quiet" style="padding:0 0 0 12px" onclick="removeLine(${l.i})">Remove</button>
+      </div>`).join('')}
+    <div class="rule soft"></div>
+    <p class="label" style="margin-bottom:10px">Fulfilment</p>
+    <button class="pay-opt on" onclick="pickFulfil(this)"><div class="radio"></div><div class="grow"><div class="ttl">Pick up at the chair</div><div class="sub">Waiting for you at your next appointment</div></div></button>
+    <button class="pay-opt" onclick="pickFulfil(this)"><div class="radio"></div><div class="grow"><div class="ttl">Ship it</div><div class="sub">2–4 days · 1220 N Turner St</div></div></button>
+    <div class="rule soft"></div>
+    <div class="summary">
+      <div class="line"><dt>Total</dt><dd>${money(total)}</dd></div>
+      <div class="line"><dt>Points earned</dt><dd>+${pts.toLocaleString()}${S.member ? ' (2×)' : ''}</dd></div>
+    </div>
+    <button class="btn block" style="margin-top:20px" onclick="placeOrder(${total},${pts})">Place order</button>`;
+}
+
+function pickFulfil(el){
+  el.parentElement.querySelectorAll('.pay-opt').forEach(o => o.classList.remove('on'));
+  el.classList.add('on');
+}
+function removeLine(i){ S.cart.splice(i,1); renderCart(); updateCartCount(); }
+
+function placeOrder(total, pts){
+  S.points += pts;
+  S.activity.unshift({ t:'Shop order', p:'+' + pts, d:'Today' });
+  S.cart = [];
+  updateCartCount();
+  closeSheet();
+  toast(`Order placed. ${money(total)} · +${pts} points.`);
+  renderShop();
+}
+
+/* ============================================================
+   REWARDS
+   ============================================================ */
+function renderRewards(){
+  // The balance keeps ticking while the catalogue is parked — that is the point
+  // of the coming-soon page, so these two still render.
+  const pts = document.getElementById('rw-pts');
+  if (pts) pts.textContent = S.points.toLocaleString();
+
+  const rate = document.getElementById('rw-rate');
+  if (rate) rate.textContent = S.member
+    ? '2 points per $1 as a member — including the membership itself.'
+    : '1 point per $1 on services and products.';
+
+  // Everything below runs only when the full rewards markup is restored.
+  const catalog = document.getElementById('rw-catalog');
+  if (!catalog) return;
+
+  const nx = nextReward();
+  document.getElementById('rw-meter').style.width = (nx ? nx.pct : 100) + '%';
+  document.getElementById('rw-next').textContent = nx
+    ? `${nx.gap.toLocaleString()} points to a ${nx.name.toLowerCase()}.`
+    : 'Everything in the catalog is within reach.';
+
+  catalog.innerHTML = REWARDS.map((r,i) => `
+    <div class="reward-row">
+      <div class="grow">
+        <div class="ttl" style="font-size:15px;font-weight:500">${r.name}</div>
+        <div class="cost">${r.cost.toLocaleString()} points${r.note ? ' · ' + r.note : ''}</div>
+      </div>
+      <button class="btn sm ghost" ${S.points < r.cost ? 'disabled' : ''} onclick="redeem(${i})">Redeem</button>
+    </div>`).join('');
+
+  document.getElementById('rw-activity').innerHTML = S.activity.map(a => `
+    <div class="row" style="cursor:default">
+      <div class="grow"><div class="ttl">${a.t}</div><div class="sub">${a.d}</div></div>
+      <div class="price">${a.p}</div>
+    </div>`).join('');
+}
+
+function redeem(i){
+  const r = REWARDS[i];
+  if (S.points < r.cost) return;
+  S.points -= r.cost;
+  S.activity.unshift({ t: r.name + ' redeemed', p: '−' + r.cost.toLocaleString(), d:'Today' });
+  renderRewards();
+  toast(`${r.name} is on your account.`);
+}
+
+function copyCode(){
+  navigator.clipboard?.writeText(REFER_URL).catch(()=>{});
+  toast('Link copied — ' + REFER_CODE);
+}
+
+/* ============================================================
+   REFERRAL QR
+   A real, scannable QR (version 4, EC level M) generated ahead of time for
+   REFER_URL and stored as its module matrix — so the demo needs no QR library.
+   Regenerate with `qrcode` if the URL ever changes.
+   ============================================================ */
+const REFER_CODE = 'DOM-M4RC';
+const REFER_URL  = 'https://demo.thedominicmontoya.com/?ref=DOM-M4RC';
+const REFER_BONUS = 150;
+const QR_ROWS = [
+  '111111100001110011111011001111111','100000100000111111000010101000001','101110101101110101111011001011101',
+  '101110101101001010011101101011101','101110101110000101100101001011101','100000101101000110101111101000001',
+  '111111101010101010101010101111111','000000001111101100000100100000000','101111100101010111000010101111100',
+  '111010010001100010111001101101101','011011110110100110101000010010110','011110000110101010000101001011111',
+  '001010111001100000110011100111011','110000011100101110001000111001011','101100101101000001110101011001110',
+  '001101000011101010011100111000100','101010111000011001010010110110001','011100011011000011111101001101101',
+  '010001100011101101001110011110110','000110001000111111101010010111111','001101111001010110011101100111000',
+  '111100001100011101100101001001001','101001110000110110001110110111010','100010011000001100000111100100100',
+  '100010110101100111000010111111001','000000001001000010111100100010101','111111100011100100101101101010110',
+  '100000101111010010011101100011101','101110101101100000110100111111011','101110101111000111001101110011001',
+  '101110101111011001010111101101000','100000100111101010011100100011100','111111101100101001010011100101010'
+];
+
+/* Draws the matrix as one SVG path, merging each run of dark modules into a
+   single rect so the markup stays small. 4-module quiet zone as the spec wants. */
+function qrSVG(px){
+  const n = QR_ROWS.length, q = 4, t = n + q * 2;
+  let d = '';
+  for (let y = 0; y < n; y++){
+    const row = QR_ROWS[y];
+    for (let x = 0; x < n; ){
+      if (row[x] === '1'){
+        let w = 1;
+        while (x + w < n && row[x + w] === '1') w++;
+        d += `M${x + q} ${y + q}h${w}v1h-${w}z`;
+        x += w;
+      } else x++;
+    }
+  }
+  return `<svg viewBox="0 0 ${t} ${t}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="Scan to book with Marcus's referral code">
+    <rect width="${t}" height="${t}" fill="#FBF8F3"/><path d="${d}" fill="#151515"/></svg>`;
+}
+
+function renderRefer(){
+  const earn = REFER_BONUS * (S.member ? 2 : 1);
+  document.getElementById('refer-body').innerHTML = `
+    <p class="body" style="margin:0 0 20px">Let them scan this. It opens your booking page with your code already on it.</p>
+
+    <div class="qr-card">
+      <div class="qr-frame">${qrSVG(196)}</div>
+      <div class="qr-code">${REFER_CODE}</div>
+      <p class="qr-hint">Point a camera at it — it really resolves.</p>
+    </div>
+
+    <div class="rule soft"></div>
+
+    <p class="label" style="margin-bottom:2px">How it works</p>
+    <div class="refer-steps">
+      <div class="refer-step"><b></b><span>They scan and book their first appointment.</span></div>
+      <div class="refer-step"><b></b><span>They sit in the chair — nothing counts until they actually come in.</span></div>
+      <div class="refer-step"><b></b><span>You both earn. ${earn.toLocaleString()} points to you${S.member ? ' (2× as a member)' : ''}, ${REFER_BONUS} to them.</span></div>
+    </div>
+
+    <div class="rule soft"></div>
+
+    <div class="refer-tally">
+      <div>
+        <p class="label">Friends who came in</p>
+        <p class="small" style="margin:5px 0 0">${(S.referrals * REFER_BONUS).toLocaleString()} points earned this way</p>
+      </div>
+      <span class="h-sec mono-num">${S.referrals}</span>
+    </div>
+
+    <button class="btn block" style="margin-top:22px" onclick="copyCode()">Copy link instead</button>
+    <button class="btn quiet block" style="margin-top:12px" onclick="simulateReferral()">Demo: mark a referral as completed</button>`;
+}
+
+function simulateReferral(){
+  const earn = REFER_BONUS * (S.member ? 2 : 1);
+  S.referrals += 1;
+  S.points += earn;
+  S.activity.unshift({ t:'Referral came in', p:'+' + earn, d:'Today' });
+  renderRefer(); renderHome(); renderRewards(); renderProfile();
+  toast(`They came in. +${earn.toLocaleString()} points.`);
+}
+
+/* ============================================================
+   PROFILE
+   ============================================================ */
+function renderSettings(){
+  const mail = document.getElementById('set-email');
+  if (mail) mail.textContent = ['marcus.vale', 'icloud.com'].join('@');
+
+  const idSub = document.getElementById('set-id-sub');
+  if (idSub) idSub.textContent = S.member ? 'Member · client since March 2025' : 'Client since March 2025';
+  const m = document.getElementById('set-member');
+  if (m) m.textContent = S.member ? 'Active · $89 a month' : 'Not a member';
+  const w = document.getElementById('set-waitsub');
+  if (w) w.textContent = S.member ? 'Two-hour head start on openings' : 'Alerts when a slot frees up';
+}
+
+function renderProfile(){
+  document.getElementById('pf-since').textContent = S.member ? 'Member · client since March 2025' : 'Client since March 2025';
+
+  document.getElementById('pf-stats').innerHTML = `
+    <div class="pf-stat"><div class="n mono-num">${14 + (S.appt ? 0 : 0)}</div><div class="k">Visits<br>since 2025</div></div>
+    <div class="pf-stat"><div class="n mono-num">${S.points.toLocaleString()}</div><div class="k">Blendz<br>points</div></div>
+    <div class="pf-stat"><div class="n mono-num">${S.referrals}</div><div class="k">Friends<br>referred</div></div>`;
+
+  document.getElementById('pf-cuts').innerHTML = VISITS.map((v,i) => `
+    <button class="cut-card" onclick="openVisit(${i})">
+      <div class="tile"><b>${v.date.split(' ')[0]} ${v.date.split(' ')[1].slice(0,3).toUpperCase()}</b></div>
+      <div class="grow">
+        <div class="ttl">${v.svc}</div>
+        <div class="sub">${v.date}</div>
+        <div class="sub" style="margin-top:6px;color:var(--ink-38)">${v.note.length > 62 ? v.note.slice(0,62).trim() + '…' : v.note}</div>
+      </div>
+    </button>`).join('');
+
+  document.getElementById('pf-orders').innerHTML = PURCHASES.map(p => `
+    <div class="row" style="cursor:default">
+      <div class="grow"><div class="ttl">${p.item}</div><div class="sub">${p.date} · ${p.how}</div></div>
+      <div class="price">${money(p.amount)}</div>
+    </div>`).join('');
+
+  document.getElementById('pf-recs').innerHTML = RECS.map(r => `
+    <button class="rec-card" onclick="toast('${r.name} — mention it and I will shape toward it.')">
+      <div class="tile"></div>
+      <div class="rc-body">
+        <div class="rc-name">${r.name}</div>
+        <div class="rc-why">${r.why}</div>
+      </div>
+    </button>`).join('');
+
+  const rs = document.getElementById('pf-refer-sub');
+  if (rs) rs.textContent = S.referrals
+    ? `${S.referrals} friend${S.referrals > 1 ? 's' : ''} came in · ${(S.referrals * REFER_BONUS).toLocaleString()} points earned`
+    : 'Show them your code — you both earn';
+
+  document.getElementById('pf-member').innerHTML = S.member ? `
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <p class="label gold">Membership</p><span class="tag stone">Active</span>
+    </div>
+    <h3 class="h-sec" style="margin:11px 0 14px">$89 a month</h3>
+    <div class="summary">
+      <div class="line"><dt>Services this month</dt><dd>1 of 2 remaining</dd></div>
+      <div class="line"><dt>Next bundle</dt><dd>In 4 weeks</dd></div>
+      <div class="line"><dt>Next bill</dt><dd>1 September</dd></div>
+      <div class="line"><dt>Rate</dt><dd>Held for life of membership</dd></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <button class="btn sm ghost" onclick="toast('Paused for one month. You get one pause a year.')">Pause a month</button>
+      <button class="btn sm ghost" onclick="leaveMembership()">Cancel</button>
+    </div>` : `
+    <p class="label gold">Membership</p>
+    <h3 class="h-sec" style="margin:11px 0 8px">Not a member yet.</h3>
+    <p class="small">Two services a month, member pricing on products, and double points.</p>
+    <button class="btn sm" style="margin-top:16px" onclick="openSheet('sh-member')">See membership</button>`;
+}
+
+function joinMembership(){
+  S.member = true;
+  S.points += 178;                       // 2× on the $89 bill
+  S.activity.unshift({ t:'Membership · August', p:'+178', d:'Today' });
+  closeSheet();
+  toast('Welcome in. $89 held for as long as you stay.');
+  renderHome(); renderProfile(); renderShop(); renderRewards();
+  go('home');
+}
+
+function leaveMembership(){
+  S.member = false;
+  renderProfile(); renderHome(); renderShop(); renderRewards();
+  toast('Membership ended. The joining rate is no longer held.');
+}
+
+function tog(row){ row.querySelector('.toggle').classList.toggle('on'); }
+
+function openVisit(i){
+  const v = VISITS[i];
+  document.getElementById('visit-body').innerHTML = `
+    <p class="label">${v.date}</p>
+    <h2 class="h-sec" style="margin:11px 0 16px">${v.svc}</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="tile wide"><b>BEFORE</b></div>
+      <div class="tile wide"><b>AFTER</b></div>
+    </div>
+    <div class="rule soft"></div>
+    <p class="label" style="margin-bottom:8px">Notes</p>
+    <p class="body">${v.note}</p>
+    <button class="btn block" style="margin-top:22px" onclick="closeSheet();S.draft={svcId:'cut',dateISO:null,time:null,pay:null,waitlist:false};S.step=2;go('book')">Book this again</button>`;
+  openSheet('sh-visit');
+}
+
+/* ============================================================
+   SHEETS / TOAST
+   ============================================================ */
+let openId = null;
+function openSheet(id){
+  if (id === 'sh-cart') renderCart();
+  if (id === 'sh-manage') renderManage();
+  if (id === 'sh-refer') renderRefer();
+  closeSheet(true);
+  openId = id;
+  document.getElementById(id).classList.add('on');
+  document.getElementById('scrim').classList.add('on');
+}
+function closeSheet(silent){
+  document.querySelectorAll('.sheet').forEach(s => s.classList.remove('on'));
+  if (!silent) document.getElementById('scrim').classList.remove('on');
+  openId = null;
+}
+
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 2800);
+}
+
+/* Coming-soon "tell me when it opens" — remembers per screen so the button
+   stays settled if you navigate away and come back. */
+const notified = {};
+function notifyMe(which, btn){
+  if (notified[which]) return;
+  notified[which] = true;
+  btn.textContent = "I'll let you know";
+  btn.classList.add('ghost');
+  btn.disabled = true;
+  toast(which === 'shop'
+    ? "You're on the list. I'll message you when the shelf opens."
+    : "You're on the list. Your points keep collecting either way.");
+}
+
+function resetNotify(){
+  Object.keys(notified).forEach(k => delete notified[k]);
+  document.querySelectorAll('.soon-cta').forEach(b => {
+    b.textContent = 'Tell me when it opens';
+    b.classList.remove('ghost');
+    b.disabled = false;
+  });
+}
+
+function resetDemo(){
+  resetNotify();
+  S.member = false; S.points = 1240; S.appt = null; S.cart = []; S.shopMode = {};
+  S.shopFilter = 'All'; S.step = 1; S.referrals = 0;
+  S.draft = { svcId:null, dateISO:null, time:null, pay:null, waitlist:false };
+  S.activity = [
+    { t:'Signature cut', p:'+50', d:'24 Jul' },
+    { t:'Finishing paste', p:'+28', d:'11 Jul' },
+    { t:'Referral · Andre', p:'+150', d:'2 Jul' }
+  ];
+  updateCartCount();
+  renderShop(); renderRewards(); renderProfile();   // don't leave stale numbers on the parked screens
+  toast('Demo reset.');
+  go('home');
+}
+
+/* ============================================================
+   SCROLL BEHAVIOUR — locked header, fading title, parallax drift
+   ============================================================ */
+function onScroll(){
+  const vp = document.getElementById('viewport');
+  const y = vp.scrollTop;
+  const vpTop = vp.getBoundingClientRect().top;
+
+  // A header only becomes "the header" once it has actually reached the top —
+  // measured, so it works whether it starts at the top (other screens) or
+  // scrolls up from under the greeting (home).
+  document.querySelectorAll('.appbar, .topbar').forEach(b => {
+    b.classList.toggle('stuck', b.getBoundingClientRect().top - vpTop <= 0.5);
+  });
+
+  // greeting just fades — it does not move independently
+  const intro = document.getElementById('home-intro');
+  if (intro) intro.style.opacity = Math.max(0, 1 - y / 64).toFixed(3);
+
+  // The page body runs AHEAD of the scroll (1.15×), so it pulls away upward and
+  // disappears behind the solid bar. Negative offset, capped at PARALLAX_MAX —
+  // #s-home's bottom padding is reduced by the same amount to absorb it.
+  const layer = document.getElementById('home-parallax');
+  if (layer){
+    layer.style.transform = 'translateY(-' + Math.min(y * 0.15, PARALLAX_MAX).toFixed(1) + 'px)';
+  }
+
+  // Account page: big title hands off to the small one in the pinned bar
+  const lg = document.getElementById('set-title-lg');
+  const sm = document.getElementById('set-title-sm');
+  if (lg && sm){
+    const f = Math.min(1, y / 40);
+    lg.style.opacity = (1 - f).toFixed(3);
+    sm.style.opacity = f.toFixed(3);
+  }
+}
+const PARALLAX_MAX = 52;
+
+/* Account page: the big title hands off to the small one in the pinned bar. */
+function openSettings(){
+  S.returnTo = ['home','shop','rewards','profile']
+    .find(k => document.getElementById('s-' + k).classList.contains('active')) || 'home';
+  go('settings');
+}
+function settingsBack(){ go(S.returnTo || 'home'); }
+
+/* ---------- boot ---------- */
+(function boot(){
+  document.getElementById('viewport').addEventListener('scroll', onScroll, { passive:true });
+  // seed an appointment three days out so Home has something to show
+  S.appt = { svcId:'cut', dateISO: iso(addDays(today(), 3)), time:'2:15', paidLabel:'Paying at the shop' };
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    ((now.getHours() % 12) || 12) + ':' + String(now.getMinutes()).padStart(2,'0');
+  renderHome(); renderShop(); renderRewards(); renderProfile();
+  // deep-link for demoing: app-demo.html#shop, #rewards, #book, #profile
+  const h = location.hash.replace('#','');
+  if (['home','book','shop','rewards','profile'].includes(h)) go(h);
+})();
+</script>
+</body>
+</html>
